@@ -1,0 +1,132 @@
+*&---------------------------------------------------------------------*
+*& Report  ZSALES_ORDER_MANAGEMENT_SYSTEM
+*&---------------------------------------------------------------------*
+
+*&---------------------------------------------------------------------*
+
+REPORT zsales_order_management_system.
+
+TABLES: vbak,
+        vbap,
+        kna1,
+        makt.
+
+*---------------------------------------------------------------------*
+* Type Declaration
+*---------------------------------------------------------------------*
+TYPES: BEGIN OF lty_data,
+         vbeln TYPE vbak-vbeln,
+         erdat TYPE vbak-erdat,
+         auart TYPE vbak-auart,
+         kunnr TYPE vbak-kunnr,
+         vkorg TYPE vbak-vkorg,
+         posnr TYPE vbap-posnr,
+         matnr TYPE vbap-matnr,
+         maktx TYPE makt-maktx,
+         kwmeng TYPE vbap-kwmeng,
+         netwr TYPE vbap-netwr,
+         name1 TYPE kna1-name1,
+       END OF lty_data.
+
+*---------------------------------------------------------------------*
+* Internal Tables
+*---------------------------------------------------------------------*
+DATA: lt_data TYPE TABLE OF lty_data,
+      wa_data TYPE lty_data,
+      lv_total TYPE vbap-netwr.
+
+*---------------------------------------------------------------------*
+* Selection Screen
+*---------------------------------------------------------------------*
+PARAMETERS: p_vbeln TYPE vbak-vbeln.
+
+SELECT-OPTIONS:
+  s_erdat FOR vbak-erdat,
+  s_vkorg FOR vbak-vkorg,
+  s_kunnr FOR vbak-kunnr.
+
+*---------------------------------------------------------------------*
+* Start of Selection
+*---------------------------------------------------------------------*
+START-OF-SELECTION.
+
+  SELECT
+      a~vbeln,
+      a~erdat,
+      a~auart,
+      a~kunnr,
+      a~vkorg,
+      c~name1,
+      d~maktx,
+      b~posnr,
+      b~matnr,
+      b~kwmeng,
+      b~netwr
+    FROM vbak AS a
+      INNER JOIN vbap AS b
+        ON a~vbeln = b~vbeln
+      LEFT OUTER JOIN kna1 AS c
+        ON a~kunnr = c~kunnr
+      LEFT OUTER JOIN makt AS d
+        ON b~matnr = d~matnr
+       AND d~spras = sy-langu
+    WHERE a~vbeln = p_vbeln
+      AND a~erdat IN s_erdat
+      AND a~vkorg IN s_vkorg
+      AND a~kunnr IN s_kunnr
+    INTO CORRESPONDING FIELDS OF TABLE lt_data.
+
+*---------------------------------------------------------------------*
+* Display Output
+*---------------------------------------------------------------------*
+  IF lt_data IS NOT INITIAL.
+
+    LOOP AT lt_data INTO wa_data.
+      lv_total = lv_total + wa_data-netwr.
+    ENDLOOP.
+
+    WRITE: / 'Sales Order Management Report'.
+    ULINE.
+
+    WRITE:
+      / 'Sales Order',
+      16 'Date',
+      28 'Order Type',
+      40 'Customer',
+      55 'Customer Name',
+      80 'Sales Org',
+      95 'Item',
+      108 'Material',
+      125 'Description',
+      160 'Quantity',
+      175 'Net Value'.
+
+    ULINE.
+
+    LOOP AT lt_data INTO wa_data.
+
+      WRITE:
+        / wa_data-vbeln,
+        16 wa_data-erdat,
+        28 wa_data-auart,
+        40 wa_data-kunnr,
+        55 wa_data-name1,
+        80 wa_data-vkorg,
+        95 wa_data-posnr,
+        108 wa_data-matnr,
+        125 wa_data-maktx,
+        160 wa_data-kwmeng,
+        175 wa_data-netwr.
+
+    ENDLOOP.
+
+  ELSE.
+
+    WRITE: / 'No records found.'.
+
+  ENDIF.
+
+  ULINE.
+
+  WRITE: / 'Total Records :', lines( lt_data ).
+  WRITE: / 'Total Sales Order Value :', lv_total.
